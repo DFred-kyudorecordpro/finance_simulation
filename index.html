@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>財務大臣になって予算を作ろう！ - 令和7年度予算シミュレーター</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-12">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-blue-600 rounded-lg shadow-inner">
+                    <i data-lucide="landmark" class="w-8 h-8 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">財務大臣になって予算を作ろう！</h1>
+                    <p class="text-xs text-blue-200">令和7年度 予算作成シミュレーションツール</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3 bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/20">
+                <label for="team-name" class="text-xs text-slate-200 font-medium flex items-center gap-1">
+                    <i data-lucide="users" class="w-4 h-4"></i> グループ名:
+                </label>
+                <input type="text" id="team-name" placeholder="○班" class="bg-slate-800/80 text-white text-sm px-3 py-1 rounded border border-slate-600 focus:outline-none focus:border-blue-400 w-24 text-center">
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+
+        <!-- Top Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- Total Budget Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-sm font-semibold text-slate-500 flex items-center gap-1">
+                            <i data-lucide="calculator" class="w-4 h-4 text-blue-600"></i> 予算総額 (目標: 115兆円)
+                        </span>
+                        <span id="budget-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                            目標通り
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="total-expenditure" class="text-3xl font-extrabold text-slate-900">115</span>
+                        <span class="text-sm text-slate-600 font-bold">兆円</span>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between text-xs text-slate-500">
+                    <span>当初予算: 115 兆円</span>
+                    <span id="expenditure-diff" class="font-medium text-slate-700">差引: ±0 兆円</span>
+                </div>
+            </div>
+
+            <!-- Tax Revenue Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-sm font-semibold text-slate-500 flex items-center gap-1">
+                            <i data-lucide="coins" class="w-4 h-4 text-amber-600"></i> 税収・収入合計
+                        </span>
+                        <span class="text-xs text-slate-400">（国債除く）</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="total-revenue" class="text-3xl font-extrabold text-slate-900">87</span>
+                        <span class="text-sm text-slate-600 font-bold">兆円</span>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between text-xs text-slate-500">
+                    <span>当初収入: 87 兆円</span>
+                    <span id="revenue-diff" class="font-medium text-slate-700">差引: ±0 兆円</span>
+                </div>
+            </div>
+
+            <!-- New Debt (Bonds) Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-sm font-semibold text-slate-500 flex items-center gap-1">
+                            <i data-lucide="file-warning" class="w-4 h-4 text-red-600"></i> 新たな借金 (国債)
+                        </span>
+                        <span id="debt-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                            現状維持
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="total-debt" class="text-3xl font-extrabold text-red-600">28</span>
+                        <span class="text-sm text-slate-600 font-bold">兆円</span>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between text-xs text-slate-500">
+                    <span>当初国債: 28 兆円</span>
+                    <span id="debt-diff" class="font-medium text-slate-700">増減: ±0 兆円</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interactive Notice Banner -->
+        <div id="notice-box" class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-8 rounded-r-xl shadow-sm flex items-start space-x-3">
+            <i data-lucide="info" class="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5"></i>
+            <div class="text-sm text-blue-900">
+                <p class="font-bold">シミュレーションの使い方</p>
+                <p class="mt-0.5 text-blue-800">各項目の選択肢を変更すると、歳出・歳入の合計および新たな借金（国債）がリアルタイムで調整されます。項目名をクリックすると詳しい説明が表示されます。</p>
+            </div>
+        </div>
+
+        <!-- Main Grid: Controls + Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Column: Expenditure and Revenue Controls (7 cols) -->
+            <div class="lg:col-span-7 space-y-8">
+                
+                <!-- Expenditure Section -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-900 px-6 py-4 flex justify-between items-center">
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="trending-up" class="w-5 h-5 text-emerald-400"></i> 歳出（国の使い道）の調整
+                        </h2>
+                        <span class="text-xs bg-slate-800 text-slate-300 px-3 py-1 rounded-full border border-slate-700">単位: 兆円</span>
+                    </div>
+
+                    <div class="p-6 space-y-6">
+                        <!-- Social Security Details -->
+                        <div class="border border-indigo-100 bg-indigo-50/30 rounded-xl p-4">
+                            <div class="flex items-center justify-between mb-3 border-b border-indigo-100 pb-2">
+                                <h3 class="font-bold text-indigo-950 flex items-center gap-1.5">
+                                    <i data-lucide="heart-handshake" class="w-4 h-4 text-indigo-600"></i> 社会保障の内訳
+                                </h3>
+                                <div class="text-xs font-bold text-indigo-900">
+                                    小計: <span id="social-security-total" class="text-base text-indigo-700">38</span> 兆円
+                                </div>
+                            </div>
+                            <div class="space-y-3">
+                                <!-- Nenkin -->
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                                    <button onclick="showExplanation('nenkin')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                        <span class="text-sm font-semibold text-slate-800 group-hover:text-indigo-600 group-hover:underline transition">年 金</span>
+                                        <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition"></i>
+                                        <span class="text-xs text-slate-400 ml-1">(既定: 14兆円)</span>
+                                    </button>
+                                    <div class="flex items-center space-x-3">
+                                        <select id="sel-nenkin" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+                                        <span id="val-nenkin" class="w-12 text-right font-bold text-slate-700 text-sm">14</span><span class="text-xs text-slate-500">兆円</span>
+                                    </div>
+                                </div>
+                                <!-- Medical -->
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                                    <button onclick="showExplanation('iryou')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                        <span class="text-sm font-semibold text-slate-800 group-hover:text-indigo-600 group-hover:underline transition">医 療</span>
+                                        <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition"></i>
+                                        <span class="text-xs text-slate-400 ml-1">(既定: 12兆円)</span>
+                                    </button>
+                                    <div class="flex items-center space-x-3">
+                                        <select id="sel-iryou" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+                                        <span id="val-iryou" class="w-12 text-right font-bold text-slate-700 text-sm">12</span><span class="text-xs text-slate-500">兆円</span>
+                                    </div>
+                                </div>
+                                <!-- Nursing -->
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                                    <button onclick="showExplanation('kaigo')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                        <span class="text-sm font-semibold text-slate-800 group-hover:text-indigo-600 group-hover:underline transition">介 護</span>
+                                        <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition"></i>
+                                        <span class="text-xs text-slate-400 ml-1">(既定: 4兆円)</span>
+                                    </button>
+                                    <div class="flex items-center space-x-3">
+                                        <select id="sel-kaigo" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+                                        <span id="val-kaigo" class="w-12 text-right font-bold text-slate-700 text-sm">4</span><span class="text-xs text-slate-500">兆円</span>
+                                    </div>
+                                </div>
+                                <!-- Child Care -->
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                                    <button onclick="showExplanation('kodomo')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                        <span class="text-sm font-semibold text-slate-800 group-hover:text-indigo-600 group-hover:underline transition">子ども・子育て</span>
+                                        <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition"></i>
+                                        <span class="text-xs text-slate-400 ml-1">(既定: 4兆円)</span>
+                                    </button>
+                                    <div class="flex items-center space-x-3">
+                                        <select id="sel-kodomo" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+                                        <span id="val-kodomo" class="w-12 text-right font-bold text-slate-700 text-sm">4</span><span class="text-xs text-slate-500">兆円</span>
+                                    </div>
+                                </div>
+                                <!-- Welfare -->
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                                    <button onclick="showExplanation('seikatsu')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                        <span class="text-sm font-semibold text-slate-800 group-hover:text-indigo-600 group-hover:underline transition">生活保護ほか</span>
+                                        <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition"></i>
+                                        <span class="text-xs text-slate-400 ml-1">(既定: 4兆円)</span>
+                                    </button>
+                                    <div class="flex items-center space-x-3">
+                                        <select id="sel-seikatsu" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+                                        <span id="val-seikatsu" class="w-12 text-right font-bold text-slate-700 text-sm">4</span><span class="text-xs text-slate-500">兆円</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Other Expenditure Items -->
+                        <div class="space-y-3">
+                            <!-- Local Grant -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                                <button onclick="showExplanation('chihou')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                    <span class="text-sm font-semibold text-slate-800 group-hover:text-indigo-600 group-hover:underline transition">地方への交付金</span>
+                                    <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition"></i>
+                                    <span class="text-xs text-slate-400 ml-1">(既定: 19兆円)</span>
+                                </button>
+                                <div class="flex items-center space-x-3">
+                                    <select id="sel-chihou" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+                                    <span id="val-chihou" class="w-12 text-right font-bold text-slate-700 text-sm">19</span><span class="text-xs text-slate-500">兆円</span>
+                                </div>
+                            </div>
+                            <!-- Defense -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                                <button onclick="showExplanation('bouei')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                    <span class="text-sm font-semibold text-slate-800 group-hover:text-indigo-600 group-hover:underline transition">防 衛</span>
+                                    <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition"></i>
+                                    <span class="text-xs text-slate-400 ml-1">(既定: 9兆円)</span>
+                                </button>
+                                <div class="flex items-center space-x-3">
+                                    <select id="sel-bouei" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+                                    <span id="val-bouei" class="w-12 text-right font-bold text-slate-700 text-sm">9</span><span class="text-xs text-slate-500">兆円</span>
+                                </div>
+                            </div>
+                            <!-- Public Works -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                                <button onclick="showExplanation('koukyou')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                    <span class="text-sm font-semibold text-slate-800 group-hover:text-indigo-600 group-hover:underline transition">公共事業</span>
+                                    <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition"></i>
+                                    <span class="text-xs text-slate-400 ml-1">(既定: 6兆円)</span>
+                                </button>
+                                <div class="flex items-center space-x-3">
+                                    <select id="sel-koukyou" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+                                    <span id="val-koukyou" class="w-12 text-right font-bold text-slate-700 text-sm">6</span><span class="text-xs text-slate-500">兆円</span>
+                                </div>
+                            </div>
+                            <!-- Education -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                                <button onclick="showExplanation('kyouiku')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                    <span class="text-sm font-semibold text-slate-800 group-hover:text-indigo-600 group-hover:underline transition">教 育</span>
+                                    <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition"></i>
+                                    <span class="text-xs text-slate-400 ml-1">(既定: 5兆円)</span>
+                                </button>
+                                <div class="flex items-center space-x-3">
+                                    <select id="sel-kyouiku" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+                                    <span id="val-kyouiku" class="w-12 text-right font-bold text-slate-700 text-sm">5</span><span class="text-xs text-slate-500">兆円</span>
+                                </div>
+                            </div>
+                            <!-- Other Expenditures -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                                <button onclick="showExplanation('sonota')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                    <span class="text-sm font-semibold text-slate-800 group-hover:text-indigo-600 group-hover:underline transition">そ の 他</span>
+                                    <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition"></i>
+                                    <span class="text-xs text-slate-400 ml-1">(既定: 10兆円)</span>
+                                </button>
+                                <div class="flex items-center space-x-3">
+                                    <select id="sel-sonota" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+                                    <span id="val-sonota" class="w-12 text-right font-bold text-slate-700 text-sm">10</span><span class="text-xs text-slate-500">兆円</span>
+                                </div>
+                            </div>
+                            <!-- Debt Repayment -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                                <button onclick="showExplanation('shakkin')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                    <span class="text-sm font-semibold text-slate-800 group-hover:text-indigo-600 group-hover:underline transition">借金返済 (国債費)</span>
+                                    <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition"></i>
+                                    <span class="text-xs text-slate-400 ml-1">(既定: 28兆円)</span>
+                                </button>
+                                <div class="flex items-center space-x-3">
+                                    <select id="sel-shakkin" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+                                    <span id="val-shakkin" class="w-12 text-right font-bold text-slate-700 text-sm">28</span><span class="text-xs text-slate-500">兆円</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Revenue Section -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-900 px-6 py-4 flex justify-between items-center">
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="trending-down" class="w-5 h-5 text-amber-400"></i> 歳入（収入・税金）の調整
+                        </h2>
+                        <span class="text-xs bg-slate-800 text-slate-300 px-3 py-1 rounded-full border border-slate-700">単位: 兆円</span>
+                    </div>
+
+                    <div class="p-6 space-y-3">
+                        <!-- Income Tax -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                            <button onclick="showExplanation('shotoku')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                <span class="text-sm font-semibold text-slate-800 group-hover:text-amber-600 group-hover:underline transition">所 得 税</span>
+                                <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-600 transition"></i>
+                                <span class="text-xs text-slate-400 ml-1">(既定: 24兆円)</span>
+                            </button>
+                            <div class="flex items-center space-x-3">
+                                <select id="sel-shotoku" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-amber-500 focus:outline-none"></select>
+                                <span id="val-shotoku" class="w-12 text-right font-bold text-slate-700 text-sm">24</span><span class="text-xs text-slate-500">兆円</span>
+                            </div>
+                        </div>
+                        <!-- Consumption Tax -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                            <button onclick="showExplanation('shouhi')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                <span class="text-sm font-semibold text-slate-800 group-hover:text-amber-600 group-hover:underline transition">消 費 税</span>
+                                <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-600 transition"></i>
+                                <span class="text-xs text-slate-400 ml-1">(既定: 25兆円)</span>
+                            </button>
+                            <div class="flex items-center space-x-3">
+                                <select id="sel-shouhi" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-amber-500 focus:outline-none"></select>
+                                <span id="val-shouhi" class="w-12 text-right font-bold text-slate-700 text-sm">25</span><span class="text-xs text-slate-500">兆円</span>
+                            </div>
+                        </div>
+                        <!-- Corporate Tax -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                            <button onclick="showExplanation('houjin')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                <span class="text-sm font-semibold text-slate-800 group-hover:text-amber-600 group-hover:underline transition">法 人 税</span>
+                                <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-600 transition"></i>
+                                <span class="text-xs text-slate-400 ml-1">(既定: 19兆円)</span>
+                            </button>
+                            <div class="flex items-center space-x-3">
+                                <select id="sel-houjin" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-amber-500 focus:outline-none"></select>
+                                <span id="val-houjin" class="w-12 text-right font-bold text-slate-700 text-sm">19</span><span class="text-xs text-slate-500">兆円</span>
+                            </div>
+                        </div>
+                        <!-- Other Taxes -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                            <button onclick="showExplanation('sonotazei')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                <span class="text-sm font-semibold text-slate-800 group-hover:text-amber-600 group-hover:underline transition">その他の税</span>
+                                <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-600 transition"></i>
+                                <span class="text-xs text-slate-400 ml-1">(既定: 11兆円)</span>
+                            </button>
+                            <div class="flex items-center space-x-3">
+                                <select id="sel-sonotazei" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-amber-500 focus:outline-none"></select>
+                                <span id="val-sonotazei" class="w-12 text-right font-bold text-slate-700 text-sm">11</span><span class="text-xs text-slate-500">兆円</span>
+                            </div>
+                        </div>
+                        <!-- Non-Tax Revenue -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-lg border border-slate-200">
+                            <button onclick="showExplanation('zeigai')" class="flex items-center gap-1.5 text-left group focus:outline-none">
+                                <span class="text-sm font-semibold text-slate-800 group-hover:text-amber-600 group-hover:underline transition">税以外の収入</span>
+                                <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-600 transition"></i>
+                                <span class="text-xs text-slate-400 ml-1">(既定: 8兆円)</span>
+                            </button>
+                            <div class="flex items-center space-x-3">
+                                <select id="sel-zeigai" onchange="calculateBudget()" class="text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-amber-500 focus:outline-none"></select>
+                                <span id="val-zeigai" class="w-12 text-right font-bold text-slate-700 text-sm">8</span><span class="text-xs text-slate-500">兆円</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reset Button -->
+                <div class="flex justify-end">
+                    <button onclick="resetToDefaults()" class="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm font-semibold rounded-xl transition flex items-center gap-2">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> すべて初期状態（現状維持）に戻す
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Visualizations and Graphs (5 cols) -->
+            <div class="lg:col-span-5 space-y-8">
+                
+                <!-- Revenue Chart -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i data-lucide="pie-chart" class="w-5 h-5 text-amber-600"></i> 歳入の内訳
+                    </h3>
+                    <div class="relative h-64">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Expenditure Chart -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i data-lucide="pie-chart" class="w-5 h-5 text-indigo-600"></i> 歳出の内訳
+                    </h3>
+                    <div class="relative h-64">
+                        <canvas id="expenditureChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Social Security Breakdown Chart -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i data-lucide="heart" class="w-5 h-5 text-rose-500"></i> 社会保障の内訳（詳細）
+                    </h3>
+                    <div class="relative h-60">
+                        <canvas id="socialChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Summary Message Box -->
+                <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-sm">
+                    <h3 class="text-base font-bold mb-3 flex items-center gap-2 text-blue-300">
+                        <i data-lucide="file-text" class="w-5 h-5"></i> 予算案サマリーメッセージ
+                    </h3>
+                    <div id="summary-message" class="text-sm leading-relaxed text-slate-300 bg-slate-800/60 p-4 rounded-xl border border-slate-700">
+                        <!-- Calculated dynamically -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Item Explanation Modal -->
+    <div id="explanation-modal" onclick="if(event.target === this) closeExplanation()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 relative">
+            <button onclick="closeExplanation()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-3">
+                <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+                    <i data-lucide="info" class="w-6 h-6"></i>
+                </div>
+                <h3 id="modal-title" class="text-lg font-bold text-slate-900">項目名</h3>
+            </div>
+            <p id="modal-desc" class="text-sm text-slate-600 leading-relaxed">説明文がここに入ります。</p>
+            <div class="mt-6 flex justify-end">
+                <button onclick="closeExplanation()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium rounded-xl transition">
+                    閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Item explanations dictionary
+        const itemExplanations = {
+            nenkin: {
+                title: "年金",
+                desc: "高齢者や障害者などの生活を支える公的年金制度の国の負担分です。社会保障費の中で大きな割合を占めます。"
+            },
+            iryou: {
+                title: "医療",
+                desc: "病気や怪我の治療にかかる医療費のうち、公費（税金）から支払われる負担分です。高齢化に伴い増加する傾向にあります。"
+            },
+            kaigo: {
+                title: "介護",
+                desc: "要介護認定を受けた高齢者などが介護サービスを利用する際の費用補助です。高齢化により需要が高まっています。"
+            },
+            kodomo: {
+                title: "子ども・子育て",
+                desc: "児童手当の支給や保育所の運営・幼児教育の無償化など、子育て世帯への支援や少子化対策のための費用です。"
+            },
+            seikatsu: {
+                title: "生活保護ほか",
+                desc: "生活に困窮する方への最低限の生活保障（生活保護）や、障害者福祉サービスなどの社会的支援を行うための費用です。"
+            },
+            chihou: {
+                title: "地方への交付金（地方交付税交付金等）",
+                desc: "どの地域に住んでいても一定水準の行政サービスを受けられるよう、国から地方自治体へ配分される財源です。"
+            },
+            bouei: {
+                title: "防衛",
+                desc: "自衛隊の維持・運用、装備品の整備、災害派遣対応など、日本の平和と安全を守るための防衛力強化費用です。"
+            },
+            koukyou: {
+                title: "公共事業",
+                desc: "道路、橋、港湾、治水施設の整備や、老朽化インフラの修繕・防災減災対策など、社会資本を維持・発展させる費用です。"
+            },
+            kyouiku: {
+                title: "教育",
+                desc: "公立学校の教職員給与、大学や科学技術の研究支援、奨学金事業など、教育振興や人財育成のための費用です。"
+            },
+            sonota: {
+                title: "その他（一般行政費等）",
+                desc: "外交、警察、農林水産業振興、中小企業支援、環境対策など、国の様々な行政施策を実行するための費用です。"
+            },
+            shakkin: {
+                title: "借金返済（国債費）",
+                desc: "過去に発行した国債（国の借金）の元本返済と利払いにあてるための費用です。"
+            },
+            shotoku: {
+                title: "所得税",
+                desc: "個人の給与や事業収入などの所得に応じて課される国税です。"
+            },
+            shouhi: {
+                title: "消費税",
+                desc: "商品の購入やサービスの提供に対して広く課される税金です。全額が年金・医療・介護・子ども子育て等の社会保障財源にあてられます。"
+            },
+            houjin: {
+                title: "法人税",
+                desc: "企業が得た利益（所得）に対して課される国税です。景気の動向によって税収が大きく変動する特徴があります。"
+            },
+            sonotazei: {
+                title: "その他の税",
+                desc: "酒税、タバコ税、ガソリン税、関税、相続税など、個別品目や取引に対して課される税金です。"
+            },
+            zeigai: {
+                title: "税以外の収入",
+                desc: "日本銀行からの納付金、官民ファンドからの納付金、国有財産の売却益など、税金以外から得られる国の収入です。"
+            }
+        };
+
+        function showExplanation(key) {
+            const info = itemExplanations[key];
+            if (!info) return;
+            document.getElementById('modal-title').textContent = info.title;
+            document.getElementById('modal-desc').textContent = info.desc;
+            document.getElementById('explanation-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeExplanation() {
+            document.getElementById('explanation-modal').classList.add('hidden');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeExplanation();
+        });
+
+        // Data derived from the provided calculation CSV sheet (計算シート)
+        const masterData = {
+            // 歳出
+            nenkin: { base: 14, options: { "100%増": 14, "50%増": 7, "30%増": 4, "10%増": 1, "5%増": 1, "現状維持": 0, "5%減": -1, "10%減": -1, "30%減": -4, "50%減": -7, "100%減": -14 } },
+            iryou:  { base: 12, options: { "100%増": 12, "50%増": 6, "30%増": 4, "10%増": 1, "5%増": 1, "現状維持": 0, "5%減": -1, "10%減": -1, "30%減": -4, "50%減": -6, "100%減": -12 } },
+            kaigo:  { base: 4,  options: { "100%増": 4,  "50%増": 2, "30%増": 1, "10%増": 0, "5%増": 0, "現状維持": 0, "5%減": 0,  "10%減": 0,  "30%減": -1, "50%減": -2, "100%減": -4 } },
+            kodomo: { base: 4,  options: { "100%増": 4,  "50%増": 2, "30%増": 1, "10%増": 0, "5%増": 0, "現状維持": 0, "5%減": 0,  "10%減": 0,  "30%減": -1, "50%減": -2, "100%減": -4 } },
+            seikatsu:{ base: 4, options: { "100%増": 4,  "50%増": 2, "30%増": 1, "10%増": 0, "5%増": 0, "現状維持": 0, "5%減": 0,  "10%減": 0,  "30%減": -1, "50%減": -2, "100%減": -4 } },
+
+            chihou: { base: 19, options: { "100%増": 19, "50%増": 10, "30%増": 6, "10%増": 2, "5%増": 1, "現状維持": 0, "5%減": -1, "10%減": -2, "30%減": -6, "50%減": -9, "100%減": -19 } },
+            bouei:  { base: 9,  options: { "100%増": 9,  "50%増": 5, "30%増": 3, "10%増": 1, "5%増": 0, "現状維持": 0, "5%減": 0,  "10%減": -1, "30%減": -3, "50%減": -5, "100%減": -9 } },
+            koukyou:{ base: 6,  options: { "100%増": 6,  "50%増": 3, "30%増": 2, "10%増": 1, "5%増": 0, "現状維持": 0, "5%減": 0,  "10%減": -1, "30%減": -2, "50%減": -3, "100%減": -6 } },
+            kyouiku:{ base: 5,  options: { "100%増": 5,  "50%増": 3, "30%増": 2, "10%増": 1, "5%増": 0, "現状維持": 0, "5%減": 0,  "10%減": -1, "30%減": -2, "50%減": -3, "100%減": -5 } },
+            sonota: { base: 10, options: { "100%増": 10, "50%増": 5, "30%増": 3, "10%増": 1, "5%増": 1, "現状維持": 0, "5%減": -1, "10%減": -1, "30%減": -3, "50%減": -5, "100%減": -10 } },
+            shakkin:{ base: 28, options: { "100%増": 28, "50%増": 14, "30%増": 8, "10%増": 3, "5%増": 1, "現状維持": 0, "5%減": -1, "10%減": -3, "30%減": -8, "50%減": -14, "100%減": -28 } },
+
+            // 歳入
+            shotoku:  { base: 24, options: { "100%増": 24, "50%増": 12, "30%増": 7, "10%増": 2, "5%増": 1, "現状維持": 0, "5%減": -1, "10%減": -2, "30%減": -7, "50%減": -12, "100%減": -24 } },
+            shouhi:   { base: 25, options: { "100%増": 25, "50%増": 13, "30%増": 8, "10%増": 3, "5%増": 1, "現状維持": 0, "5%減": -1, "10%減": -3, "30%減": -8, "50%減": -13, "100%減": -25 } },
+            houjin:   { base: 19, options: { "100%増": 19, "50%増": 10, "30%増": 6, "10%増": 2, "5%増": 1, "現状維持": 0, "5%減": -1, "10%減": -2, "30%減": -6, "50%減": -9, "100%減": -19 } },
+            sonotazei:{ base: 11, options: { "100%増": 11, "50%増": 6,  "30%増": 3, "10%増": 1, "5%増": 1, "現状維持": 0, "5%減": -1, "10%減": -1, "30%減": -3, "50%減": -5, "100%減": -11 } },
+            zeigai:   { base: 8,  options: { "100%増": 8,  "50%増": 4,  "30%増": 2, "10%増": 1, "5%増": 0, "現状維持": 0, "5%減": 0,  "10%減": -1, "30%減": -2, "50%減": -4, "100%減": -8 } }
+        };
+
+        const keys = Object.keys(masterData);
+
+        // Populate dropdowns on load
+        function initDropdowns() {
+            keys.forEach(key => {
+                const selectEl = document.getElementById(`sel-${key}`);
+                if (!selectEl) return;
+
+                selectEl.innerHTML = '';
+                const opts = Object.keys(masterData[key].options);
+                opts.forEach(optName => {
+                    const option = document.createElement('option');
+                    option.value = optName;
+                    option.textContent = optName;
+                    if (optName === '現状維持') {
+                        option.selected = true;
+                    }
+                    selectEl.appendChild(option);
+                });
+            });
+        }
+
+        // Charts handles
+        let revenueChartInstance = null;
+        let expenditureChartInstance = null;
+        let socialChartInstance = null;
+
+        function initCharts() {
+            // Revenue Doughnut Chart
+            const ctxRev = document.getElementById('revenueChart').getContext('2d');
+            revenueChartInstance = new Chart(ctxRev, {
+                type: 'doughnut',
+                data: {
+                    labels: ['所得税', '消費税', '法人税', 'その他の税', '税以外の収入', '新たな借金'],
+                    datasets: [{
+                        data: [24, 25, 19, 11, 8, 28],
+                        backgroundColor: [
+                            '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#64748b', '#ef4444'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                    }
+                }
+            });
+
+            // Expenditure Pie Chart
+            const ctxExp = document.getElementById('expenditureChart').getContext('2d');
+            expenditureChartInstance = new Chart(ctxExp, {
+                type: 'doughnut',
+                data: {
+                    labels: ['社会保障', '地方交付金', '防衛', '公共事業', '教育', 'その他', '借金返済'],
+                    datasets: [{
+                        data: [38, 19, 9, 6, 5, 10, 28],
+                        backgroundColor: [
+                            '#6366f1', '#3b82f6', '#06b6d4', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                    }
+                }
+            });
+
+            // Social Security Breakdown Doughnut Chart
+            const ctxSoc = document.getElementById('socialChart').getContext('2d');
+            socialChartInstance = new Chart(ctxSoc, {
+                type: 'doughnut',
+                data: {
+                    labels: ['年金', '医療', '介護', '子ども・子育て', '生活保護ほか'],
+                    datasets: [{
+                        data: [14, 12, 4, 4, 4],
+                        backgroundColor: [
+                            '#4f46e5', '#0284c7', '#0d9488', '#16a34a', '#d97706'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        function calculateBudget() {
+            // Current Values
+            let vals = {};
+            keys.forEach(key => {
+                const sel = document.getElementById(`sel-${key}`);
+                const chosenOpt = sel ? sel.value : '現状維持';
+                const diff = masterData[key].options[chosenOpt];
+                const finalVal = masterData[key].base + diff;
+                vals[key] = finalVal;
+
+                // Update UI text for item value
+                const valEl = document.getElementById(`val-${key}`);
+                if (valEl) {
+                    valEl.textContent = finalVal;
+                }
+            });
+
+            // Social Security Subtotal
+            const socialTotal = vals.nenkin + vals.iryou + vals.kaigo + vals.kodomo + vals.seikatsu;
+            document.getElementById('social-security-total').textContent = socialTotal;
+
+            // Expenditure Subtotal
+            const expTotal = socialTotal + vals.chihou + vals.bouei + vals.koukyou + vals.kyouiku + vals.sonota + vals.shakkin;
+
+            // Revenue Subtotal (Taxes + Non-Tax)
+            const revTotal = vals.shotoku + vals.shouhi + vals.houjin + vals.sonotazei + vals.zeigai;
+
+            // Required New Debt (Bonds) to balance budget = Expenditure Total - Revenue Total
+            const newDebt = expTotal - revTotal;
+
+            // Updates Top Badges & Card Values
+            document.getElementById('total-expenditure').textContent = expTotal;
+            document.getElementById('total-revenue').textContent = revTotal;
+            document.getElementById('total-debt').textContent = newDebt;
+
+            // Differences from defaults (115, 87, 28)
+            const expDiff = expTotal - 115;
+            const revDiff = revTotal - 87;
+            const debtDiff = newDebt - 28;
+
+            document.getElementById('expenditure-diff').textContent = `差引: ${expDiff >= 0 ? '+' : ''}${expDiff} 兆円`;
+            document.getElementById('revenue-diff').textContent = `差引: ${revDiff >= 0 ? '+' : ''}${revDiff} 兆円`;
+            document.getElementById('debt-diff').textContent = `増減: ${debtDiff >= 0 ? '+' : ''}${debtDiff} 兆円`;
+
+            // Status badges update
+            const expBadge = document.getElementById('budget-status-badge');
+            if (expTotal === 115) {
+                expBadge.textContent = '目標通り';
+                expBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+            } else if (expTotal > 115) {
+                expBadge.textContent = `+${expTotal - 115}兆円 超過`;
+                expBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800';
+            } else {
+                expBadge.textContent = `${expTotal - 115}兆円 削減`;
+                expBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800';
+            }
+
+            const debtBadge = document.getElementById('debt-status-badge');
+            if (debtDiff === 0) {
+                debtBadge.textContent = '現状維持';
+                debtBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700';
+            } else if (debtDiff > 0) {
+                debtBadge.textContent = `借金 +${debtDiff}兆円 増`;
+                debtBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800';
+            } else {
+                debtBadge.textContent = `借金 ${debtDiff}兆円 減`;
+                debtBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+            }
+
+            // Updated Summary Message wording logic according to exact user requests
+            const msgEl = document.getElementById('summary-message');
+            if (debtDiff === 0) {
+                msgEl.innerHTML = `作成された予算案では、新たな借金の総額は <span class="font-bold text-amber-400 text-base">28兆円（現状維持）</span> となります。`;
+            } else if (debtDiff > 0) {
+                msgEl.innerHTML = `作成された予算案では、新たな借金の総額は <span class="font-bold text-amber-400 text-base">${newDebt}兆円</span> となり、<span class="font-bold text-rose-400 text-base">借金が ${debtDiff}兆円 増加します</span>。`;
+            } else {
+                msgEl.innerHTML = `作成された予算案では、新たな借金の総額は <span class="font-bold text-amber-400 text-base">${newDebt}兆円</span> となり、<span class="font-bold text-emerald-400 text-base">借金が ${Math.abs(debtDiff)}兆円 減少します</span>。`;
+            }
+
+            // Update Charts
+            if (revenueChartInstance) {
+                revenueChartInstance.data.datasets[0].data = [
+                    vals.shotoku, vals.shouhi, vals.houjin, vals.sonotazei, vals.zeigai, Math.max(0, newDebt)
+                ];
+                revenueChartInstance.update();
+            }
+
+            if (expenditureChartInstance) {
+                expenditureChartInstance.data.datasets[0].data = [
+                    socialTotal, vals.chihou, vals.bouei, vals.koukyou, vals.kyouiku, vals.sonota, vals.shakkin
+                ];
+                expenditureChartInstance.update();
+            }
+
+            if (socialChartInstance) {
+                socialChartInstance.data.datasets[0].data = [
+                    vals.nenkin, vals.iryou, vals.kaigo, vals.kodomo, vals.seikatsu
+                ];
+                socialChartInstance.update();
+            }
+        }
+
+        function resetToDefaults() {
+            keys.forEach(key => {
+                const sel = document.getElementById(`sel-${key}`);
+                if (sel) {
+                    sel.value = '現状維持';
+                }
+            });
+            calculateBudget();
+        }
+
+        window.onload = function() {
+            initDropdowns();
+            initCharts();
+            calculateBudget();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
